@@ -85,8 +85,8 @@ export async function initializeDatabase() {
         sector_id   VARCHAR(36)   NOT NULL,
         title       VARCHAR(500)  NOT NULL,
         description TEXT          NOT NULL DEFAULT '',
-        status      ENUM('backlog','in_progress','done','canceled') NOT NULL DEFAULT 'backlog',
-        priority    ENUM('low','medium','high','urgent')            NOT NULL DEFAULT 'medium',
+        status      VARCHAR(100)  NOT NULL DEFAULT 'backlog',
+        priority    ENUM('low','medium','high','urgent') NOT NULL DEFAULT 'medium',
         due_date    DATE          NOT NULL,
         created_by  VARCHAR(36)   NOT NULL,
         assigned_to VARCHAR(36)   NOT NULL,
@@ -94,6 +94,23 @@ export async function initializeDatabase() {
         updated_at  DATE          NOT NULL,
         FOREIGN KEY (company_id)  REFERENCES companies(id) ON DELETE CASCADE,
         FOREIGN KEY (sector_id)   REFERENCES sectors(id)   ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    `);
+
+    // Migra tasks.status de ENUM para VARCHAR se necessário
+    const [statusCols] = await conn.query(`SHOW COLUMNS FROM tasks LIKE 'status'`);
+    if (statusCols.length > 0 && statusCols[0].Type.toLowerCase().startsWith('enum')) {
+      await conn.query(`ALTER TABLE tasks MODIFY COLUMN status VARCHAR(100) NOT NULL DEFAULT 'backlog'`);
+      console.log('[DB] Migrado tasks.status de ENUM para VARCHAR');
+    }
+
+    await conn.query(`
+      CREATE TABLE IF NOT EXISTS kanban_columns (
+        id        VARCHAR(36)  NOT NULL PRIMARY KEY,
+        key_name  VARCHAR(100) NOT NULL UNIQUE,
+        label     VARCHAR(255) NOT NULL,
+        color     VARCHAR(50)  NOT NULL DEFAULT '#94a3b8',
+        position  INT          NOT NULL DEFAULT 0
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     `);
 

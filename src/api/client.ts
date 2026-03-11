@@ -1,5 +1,13 @@
 import type { Task, User, Sector, Company } from '@/data/mock';
 
+export interface KanbanColumn {
+  id: string;
+  key_name: string;
+  label: string;
+  color: string;
+  position: number;
+}
+
 const BASE = '/api';
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
@@ -21,6 +29,8 @@ export const createTask   = (data: Omit<Task, 'id' | 'created_at' | 'updated_at'
   request<Task>('/tasks', { method: 'POST', body: JSON.stringify(data) });
 export const updateTask   = (id: string, data: Partial<Task>) =>
   request<Task>(`/tasks/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+export const patchTask    = (id: string, data: Partial<Task>) =>
+  request<Task>(`/tasks/${id}`, { method: 'PATCH', body: JSON.stringify(data) });
 export const deleteTask   = (id: string) =>
   request<{ success: boolean }>(`/tasks/${id}`, { method: 'DELETE' });
 
@@ -46,3 +56,9 @@ export const deleteSector = (id: string) =>
 
 // ── Company ──────────────────────────────────────────────────────────────────
 export const fetchCompanies = () => request<Company[]>('/companies');
+
+// ── Kanban Columns ────────────────────────────────────────────────────────────
+export const fetchKanbanColumns  = ()                                 => request<KanbanColumn[]>('/kanban-columns');
+export const createKanbanColumn  = (data: Omit<KanbanColumn, 'id'>)  => request<KanbanColumn>('/kanban-columns', { method: 'POST', body: JSON.stringify(data) });
+export const updateKanbanColumn  = (id: string, data: Partial<KanbanColumn>) => request<KanbanColumn>(`/kanban-columns/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+export const deleteKanbanColumn  = (id: string)                       => request<{ success: boolean }>(`/kanban-columns/${id}`, { method: 'DELETE' });

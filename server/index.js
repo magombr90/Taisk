@@ -6,6 +6,7 @@ import { initializeDatabase, pool } from './db.js';
 import tasksRouter from './routes/tasks.js';
 import usersRouter from './routes/users.js';
 import sectorsRouter from './routes/sectors.js';
+import kanbanColumnsRouter from './routes/kanban-columns.js';
 
 dotenv.config();
 
@@ -21,9 +22,10 @@ app.use(cors({
 app.use(express.json());
 
 // Rotas da API
-app.use('/api/tasks',   tasksRouter);
-app.use('/api/users',   usersRouter);
-app.use('/api/sectors', sectorsRouter);
+app.use('/api/tasks',          tasksRouter);
+app.use('/api/users',          usersRouter);
+app.use('/api/sectors',        sectorsRouter);
+app.use('/api/kanban-columns', kanbanColumnsRouter);
 
 // GET /api/companies — retorna a empresa principal
 app.get('/api/companies', async (req, res) => {
@@ -40,7 +42,24 @@ app.post('/api/seed', async (req, res) => {
   try {
     const conn = await pool.getConnection();
     try {
-      // Verifica se já existe dados
+      // Seed kanban_columns independente do restante
+      const [existingCols] = await conn.query('SELECT COUNT(*) AS cnt FROM kanban_columns');
+      if (existingCols[0].cnt === 0) {
+        const kanbanCols = [
+          ['col-1', 'backlog',     'Backlog',        '#94a3b8', 0],
+          ['col-2', 'in_progress', 'Em Progresso',   '#3b82f6', 1],
+          ['col-3', 'done',        'Concluído',       '#22c55e', 2],
+          ['col-4', 'canceled',    'Cancelado',      '#ef4444', 3],
+        ];
+        for (const [id, key_name, label, color, position] of kanbanCols) {
+          await conn.query(
+            `INSERT INTO kanban_columns (id, key_name, label, color, position) VALUES (?, ?, ?, ?, ?)`,
+            [id, key_name, label, color, position]
+          );
+        }
+      }
+
+      // Verifica se já existe dados principais
       const [existing] = await conn.query('SELECT COUNT(*) AS cnt FROM companies');
       if (existing[0].cnt > 0) {
         return res.json({ message: 'Banco já populado, seed ignorado.' });

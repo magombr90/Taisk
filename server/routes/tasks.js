@@ -68,6 +68,35 @@ router.put('/:id', async (req, res) => {
   }
 });
 
+// PATCH /api/tasks/:id — atualização parcial
+router.patch('/:id', async (req, res) => {
+  try {
+    const [existing] = await pool.query('SELECT * FROM tasks WHERE id = ?', [req.params.id]);
+    if (!existing.length) return res.status(404).json({ error: 'Tarefa não encontrada' });
+    const t = existing[0];
+    const { title, description, status, priority, due_date, assigned_to, sector_id } = req.body;
+    const today = new Date().toISOString().split('T')[0];
+    await pool.query(
+      `UPDATE tasks SET title=?, description=?, status=?, priority=?, due_date=?, assigned_to=?, sector_id=?, updated_at=? WHERE id=?`,
+      [
+        title       ?? t.title,
+        description ?? t.description,
+        status      ?? t.status,
+        priority    ?? t.priority,
+        due_date    ?? dateStr(t.due_date),
+        assigned_to ?? t.assigned_to,
+        sector_id   ?? t.sector_id,
+        today,
+        req.params.id,
+      ]
+    );
+    const [rows] = await pool.query('SELECT * FROM tasks WHERE id = ?', [req.params.id]);
+    res.json(formatTask(rows[0]));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // DELETE /api/tasks/:id
 router.delete('/:id', async (req, res) => {
   try {

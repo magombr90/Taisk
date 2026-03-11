@@ -5,9 +5,16 @@ import { fetchUsers } from '@/api/client';
 import type { Task, Sector, User, TaskStatus } from '@/data/mock';
 import StatusBadge from '@/components/StatusBadge';
 import PriorityBadge from '@/components/PriorityBadge';
-import { Search } from 'lucide-react';
+import TaskFormDialog from '@/components/TaskFormDialog';
+import { Search, Plus } from 'lucide-react';
 
 export default function TaskList() {
+  const [taskDialogOpen, setTaskDialogOpen] = useState(false);
+  const [editingTask,    setEditingTask]    = useState<Partial<Task> | undefined>(undefined);
+
+  const openNewTask  = () => { setEditingTask(undefined); setTaskDialogOpen(true); };
+  const openEditTask = (t: Task) => { setEditingTask(t); setTaskDialogOpen(true); };
+
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState<TaskStatus | ''>('');
   const [filterSector, setFilterSector] = useState('');
@@ -28,9 +35,18 @@ export default function TaskList() {
 
   return (
     <div className="p-6 max-w-[1400px]">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-foreground">Tarefas</h1>
-        <p className="text-sm text-muted-foreground">Lista completa com filtros avançados</p>
+      <div className="mb-6 flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Tarefas</h1>
+          <p className="text-sm text-muted-foreground">Lista completa com filtros avançados</p>
+        </div>
+        <button
+          onClick={openNewTask}
+          className="flex items-center gap-2 h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity"
+        >
+          <Plus className="h-4 w-4" />
+          Nova Tarefa
+        </button>
       </div>
 
       {/* Filters */}
@@ -89,7 +105,7 @@ export default function TaskList() {
                 const isOverdue = new Date(task.due_date) < new Date() && task.status !== 'done' && task.status !== 'canceled';
 
                 return (
-                  <tr key={task.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors">
+                  <tr key={task.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors cursor-pointer" onClick={() => openEditTask(task)}>
                     <td className="px-4 py-3">
                       <p className="text-sm font-medium text-foreground">{task.title}</p>
                       <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{task.description}</p>
@@ -120,6 +136,12 @@ export default function TaskList() {
           </div>
         )}
       </div>
+
+      <TaskFormDialog
+        open={taskDialogOpen}
+        onOpenChange={setTaskDialogOpen}
+        initialData={editingTask}
+      />
     </div>
   );
 }
